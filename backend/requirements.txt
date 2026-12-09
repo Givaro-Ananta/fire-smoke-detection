@@ -1,8 +1,13 @@
+# Backend API
 fastapi>=0.104.0
 uvicorn>=0.24.0
 python-multipart>=0.0.6
+
+# YOLOv8 & Computer Vision
 ultralytics>=8.0.0
 opencv-python>=4.8.0
 Pillow>=10.0.0
 numpy>=1.24.0
+
+# Dataset Preparation & Utilities
 tqdm>=4.65.0

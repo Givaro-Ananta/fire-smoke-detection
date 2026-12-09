@@ -599,6 +599,14 @@ async function checkApiConnection() {
     } catch {
         dom.sidebarStatusDot.classList.add("error");
         dom.sidebarStatusText.textContent = "Offline";
+        dom.fallbackNotice.classList.remove("hidden");
+        if (state.apiUrl.includes("localhost") || state.apiUrl.includes("127.0.0.1")) {
+            dom.fallbackNoticeText.textContent =
+                `Server API lokal (${state.apiUrl}) belum berjalan. Jalankan backend lokal terlebih dahulu (bash run_local.sh) atau beralih ke Hugging Face Cloud lewat Atur API.`;
+        } else {
+            dom.fallbackNoticeText.textContent =
+                `Tidak dapat terhubung ke ${state.apiUrl}. Periksa koneksi internet atau cek konfigurasi di Atur API.`;
+        }
     }
 }
 
