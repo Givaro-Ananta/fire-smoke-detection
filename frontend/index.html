@@ -1,103 +1,987 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🔥 Fire & Smoke Detector — AI Detection System</title>
-    <meta name="description" content="AI-powered fire and smoke detection system using YOLOv8 deep learning model.">
+    <title>FireSense | Fire &amp; Smoke Command Center</title>
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff4d2e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2c.5 3.2-1.8 5.2-1.8 7.8 0 1.4 1 2.4 2.3 2.4 1.5 0 2.5-1.3 2.5-3.2 2.4 1.6 4 4.3 4 7.3A7 7 0 0 1 5 16.3c0-3.5 2.4-6.4 4.3-8.6C10.8 6 11.7 4.2 12 2Z'/%3E%3C/svg%3E">
+    <meta name="description"
+        content="Sistem deteksi dini kebakaran dan asap berbasis YOLOv8 dengan pemantauan kamera, gambar, video, log insiden, dan evaluasi model.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-    <!-- Background effects -->
-    <div class="bg-effects">
-        <div class="glow glow-1"></div>
-        <div class="glow glow-2"></div>
-        <div class="glow glow-3"></div>
-    </div>
+    <div class="dashboard-layout">
+        <!-- Mobile Backdrop -->
+        <div class="sidebar-backdrop hidden" id="sidebarBackdrop"></div>
 
-    <div class="container">
-        <!-- Header -->
-        <header class="header">
-            <div class="logo">
-                <span class="logo-icon">🔥</span>
-                <div class="logo-text">
-                    <h1>Fire & Smoke Detector</h1>
-                    <p class="subtitle">AI-Powered Detection System — YOLOv8</p>
-                </div>
-            </div>
-            <div class="status-badge" id="statusBadge">
-                <span class="status-dot"></span>
-                <span class="status-text">Connecting...</span>
-            </div>
-        </header>
-
-        <!-- Main Content -->
-        <main class="main-content full-screen-visuals">
-
-            <!-- Camera Container -->
-            <div class="camera-wrapper">
-                <video id="webcamVideo" autoplay muted></video>
-                <canvas id="overlayCanvas"></canvas>
-
-                <!-- Initial State Overlay -->
-                <div id="cameraPrompt" class="camera-prompt">
-                    <div class="upload-icon center-icon">
-                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="1.5">
+        <!-- ======================== LEFT SIDEBAR ======================== -->
+        <aside class="sidebar" id="sidebar" aria-label="Navigasi Utama">
+            <div class="sidebar-top">
+                <!-- Brand -->
+                <div class="sidebar-brand">
+                    <div class="brand-logo" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path
-                                d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                            <circle cx="12" cy="13" r="4" />
+                                d="M12 2c.5 3.2-1.8 5.2-1.8 7.8 0 1.4 1 2.4 2.3 2.4 1.5 0 2.5-1.3 2.5-3.2 2.4 1.6 4 4.3 4 7.3A7 7 0 0 1 5 16.3c0-3.5 2.4-6.4 4.3-8.6C10.8 6 11.7 4.2 12 2Z" />
                         </svg>
                     </div>
-                    <h3 class="center-title">Camera Required</h3>
-                    <p class="center-text">Click below to grant camera access and start
-                        real-time detection</p>
-                    <button class="btn btn-primary center-btn" id="startCameraBtn">
-                        <span>Start Camera</span>
+                    <div class="brand-text">
+                        <strong>FireSense</strong>
+                        <span>Command Center</span>
+                    </div>
+                </div>
+
+                <!-- Navigation -->
+                <nav class="sidebar-nav">
+                    <button type="button" class="nav-item active" data-view="overview" id="navOverview">
+                        <span class="nav-item-left">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                            </svg>
+                            <span>Ringkasan</span>
+                        </span>
+                    </button>
+
+                    <!-- Collapsible Group: Deteksi Visual -->
+                    <div class="nav-group open" id="navDetectGroup">
+                        <button type="button" class="nav-group-trigger" id="navDetectToggle" aria-expanded="true">
+                            <span class="nav-item-left">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                </svg>
+                                <span>Deteksi Visual</span>
+                            </span>
+                            <svg class="chevron-icon" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="6 9 12 15 18 9" />
+                            </svg>
+                        </button>
+
+                        <div class="nav-sublist" id="navDetectSublist">
+                            <button type="button" class="nav-subitem" data-view="detect-camera" id="navCamera">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" />
+                                    <circle cx="12" cy="13" r="3" />
+                                </svg>
+                                <span>Live Camera</span>
+                            </button>
+                            <button type="button" class="nav-subitem" data-view="detect-image" id="navImage">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                                    <circle cx="8.5" cy="8.5" r="1.5" />
+                                    <path d="m21 15-5-5L5 21" />
+                                </svg>
+                                <span>Upload Gambar</span>
+                            </button>
+                            <button type="button" class="nav-subitem" data-view="detect-video" id="navVideo">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="2" y="4" width="20" height="16" rx="2" />
+                                    <path d="m10 9 5 3-5 3V9Z" />
+                                </svg>
+                                <span>Upload Video</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="nav-divider" role="separator"></div>
+
+                    <button type="button" class="nav-item" data-view="incidents" id="navIncidents">
+                        <span class="nav-item-left">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                                <polyline points="14 2 14 8 20 8" />
+                                <line x1="8" y1="13" x2="16" y2="13" />
+                                <line x1="8" y1="17" x2="13" y2="17" />
+                            </svg>
+                            <span>Log Insiden</span>
+                        </span>
+                        <span class="nav-badge mono" id="incidentCountBadge">0</span>
+                    </button>
+
+                    <button type="button" class="nav-item" data-view="telemetry" id="navTelemetry">
+                        <span class="nav-item-left">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                            </svg>
+                            <span>Telemetri</span>
+                        </span>
+                    </button>
+
+                    <button type="button" class="nav-item" data-view="analytics" id="navAnalytics">
+                        <span class="nav-item-left">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="18" y1="20" x2="18" y2="10" />
+                                <line x1="12" y1="20" x2="12" y2="4" />
+                                <line x1="6" y1="20" x2="6" y2="14" />
+                            </svg>
+                            <span>Evaluasi Model</span>
+                        </span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Sidebar Footer (Mirrors reference bottom bar) -->
+            <div class="sidebar-footer">
+                <div class="sidebar-server-info">
+                    <span class="status-dot" id="sidebarStatusDot" aria-hidden="true"></span>
+                    <div class="server-meta">
+                        <span class="server-name" id="endpointShortLabel">HF Cloud</span>
+                        <span class="server-ping mono" id="sidebarStatusText">Menghubungkan...</span>
+                    </div>
+                </div>
+                <button type="button" class="sidebar-footer-action" id="endpointModalBtn">Atur API</button>
+            </div>
+        </aside>
+
+        <!-- ======================== MAIN CONTENT ======================== -->
+        <div class="main-shell">
+            <!-- Mobile Header Bar -->
+            <div class="mobile-topbar">
+                <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Buka navigasi">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="3" y1="6" x2="21" y2="6" />
+                        <line x1="3" y1="12" x2="21" y2="12" />
+                        <line x1="3" y1="18" x2="21" y2="18" />
+                    </svg>
+                </button>
+                <span class="mobile-brand-title">FireSense</span>
+                <span class="threat-pill-compact state-safe" id="mobileThreatPill">Aman</span>
+            </div>
+
+            <main class="main-content">
+                <!-- Dynamic Page Header (Matches reference clean header row) -->
+                <header class="page-header">
+                    <div class="page-title-block">
+                        <h1 id="pageTitle">Ringkasan</h1>
+                        <p id="pageSubtitle">Pantau deteksi api, asap, dan status sistem peringatan dini secara real-time.</p>
+                    </div>
+                    <div class="page-header-actions">
+                        <div class="threat-status-pill state-safe" id="threatBanner" role="status" aria-live="polite">
+                            <span class="threat-dot" aria-hidden="true"></span>
+                            <span id="threatLabel">Aman: Tidak ada ancaman</span>
+                        </div>
+                        <button type="button" class="icon-action-btn" id="refreshConnectionBtn"
+                            title="Periksa ulang koneksi API dan metrik">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                                <polyline points="21 3 21 9 15 9" />
+                            </svg>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Fallback Model Warning -->
+                <div class="system-notice hidden" id="fallbackNotice" role="alert">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+                        <line x1="12" y1="9" x2="12" y2="13" />
+                        <line x1="12" y1="17" x2="12.01" y2="17" />
+                    </svg>
+                    <span id="fallbackNoticeText">Backend menggunakan model fallback. Pastikan file model/best.pt termuat.</span>
+                </div>
+
+                <!-- ==================== VIEW 1: RINGKASAN ==================== -->
+                <section class="view-section" id="view-overview">
+                    <!-- 3 Spacious Stat Cards (Reference 3-column rhythm) -->
+                    <div class="stat-cards-grid cols-3">
+                        <div class="stat-card" id="ovFireCard">
+                            <div class="stat-icon-box icon-fire">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path
+                                        d="M12 2c.5 3.2-1.8 5.2-1.8 7.8 0 1.4 1 2.4 2.3 2.4 1.5 0 2.5-1.3 2.5-3.2 2.4 1.6 4 4.3 4 7.3A7 7 0 0 1 5 16.3c0-3.5 2.4-6.4 4.3-8.6C10.8 6 11.7 4.2 12 2Z" />
+                                </svg>
+                            </div>
+                            <span class="stat-card-label">Puncak api terdeteksi</span>
+                            <strong class="stat-card-number mono" id="ovPeakFire">0</strong>
+                        </div>
+
+                        <div class="stat-card" id="ovSmokeCard">
+                            <div class="stat-icon-box icon-smoke">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+                                </svg>
+                            </div>
+                            <span class="stat-card-label">Puncak asap terdeteksi</span>
+                            <strong class="stat-card-number mono" id="ovPeakSmoke">0</strong>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-icon-box icon-safe">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+                                    <polyline points="9 12 11 14 15 10" />
+                                </svg>
+                            </div>
+                            <span class="stat-card-label">Insiden tercatat</span>
+                            <strong class="stat-card-number mono" id="ovTotalIncidents">0</strong>
+                        </div>
+                    </div>
+
+                    <!-- Reference-style Table Card: Sumber Deteksi & Modul -->
+                    <div class="surface-card">
+                        <div class="card-head">
+                            <div>
+                                <h2>Sumber deteksi &amp; pemantauan</h2>
+                                <p>Pilih saluran input untuk menjalankan inferensi api dan asap menggunakan YOLOv8n.</p>
+                            </div>
+                            <span class="meta-chip mono" id="overviewModelChip">best.pt · 640x640</span>
+                        </div>
+                        <div class="table-container">
+                            <table class="clean-table">
+                                <thead>
+                                    <tr>
+                                        <th>Saluran / Modul</th>
+                                        <th>Dukungan Input</th>
+                                        <th>Status</th>
+                                        <th class="col-action">Buka</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="clickable-row" data-jump-view="detect-camera">
+                                        <td><strong>Live Camera</strong></td>
+                                        <td class="text-muted-cell">Webcam / CCTV Real-Time (Depan &amp; Belakang)</td>
+                                        <td><span class="inline-status" id="ovCameraStatus">Siap</span></td>
+                                        <td class="col-action">
+                                            <span class="row-arrow" aria-hidden="true">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                                    stroke-linejoin="round">
+                                                    <line x1="5" y1="12" x2="19" y2="12" />
+                                                    <polyline points="12 5 19 12 12 19" />
+                                                </svg>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr class="clickable-row" data-jump-view="detect-image">
+                                        <td><strong>Upload Gambar</strong></td>
+                                        <td class="text-muted-cell">Analisis foto JPG, PNG, WEBP, BMP + unduh anotasi</td>
+                                        <td><span class="inline-status" id="ovImageStatus">Siap</span></td>
+                                        <td class="col-action">
+                                            <span class="row-arrow" aria-hidden="true">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                                    stroke-linejoin="round">
+                                                    <line x1="5" y1="12" x2="19" y2="12" />
+                                                    <polyline points="12 5 19 12 12 19" />
+                                                </svg>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr class="clickable-row" data-jump-view="detect-video">
+                                        <td><strong>Upload Video</strong></td>
+                                        <td class="text-muted-cell">Simulasi feed CCTV MP4, WEBM, MOV frame-by-frame</td>
+                                        <td><span class="inline-status" id="ovVideoStatus">Siap</span></td>
+                                        <td class="col-action">
+                                            <span class="row-arrow" aria-hidden="true">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                                    stroke-linejoin="round">
+                                                    <line x1="5" y1="12" x2="19" y2="12" />
+                                                    <polyline points="12 5 19 12 12 19" />
+                                                </svg>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr class="clickable-row" data-jump-view="analytics">
+                                        <td><strong>Evaluasi Model YOLOv8n</strong></td>
+                                        <td class="text-muted-cell">Dataset 1.996 gambar · 74 Epoch · CLAHE + Letterbox</td>
+                                        <td class="mono text-muted-cell" id="ovMetricsSummary">mAP@50 64.3%</td>
+                                        <td class="col-action">
+                                            <span class="row-arrow" aria-hidden="true">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                                    stroke-linejoin="round">
+                                                    <line x1="5" y1="12" x2="19" y2="12" />
+                                                    <polyline points="12 5 19 12 12 19" />
+                                                </svg>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Recent Incidents Preview Table -->
+                    <div class="surface-card">
+                        <div class="card-head">
+                            <div>
+                                <h2>Aktivitas insiden terbaru</h2>
+                                <p>Lima kejadian deteksi api atau asap terakhir pada sesi pemantauan ini.</p>
+                            </div>
+                            <button type="button" class="btn btn-secondary btn-sm" data-jump-view="incidents">
+                                Lihat Semua Log
+                            </button>
+                        </div>
+                        <div class="table-container">
+                            <table class="clean-table">
+                                <thead>
+                                    <tr>
+                                        <th>Waktu</th>
+                                        <th>Sumber</th>
+                                        <th>Status</th>
+                                        <th>Api / Asap</th>
+                                        <th>Conf. Maks</th>
+                                        <th class="col-action">Bukti</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="overviewIncidentsBody">
+                                    <tr class="empty-row">
+                                        <td colspan="6">Belum ada insiden terekam. Buka Live Camera, Upload Gambar, atau
+                                            Upload Video untuk memulai deteksi.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== VIEW 2: DETEKSI VISUAL ==================== -->
+                <section class="view-section hidden" id="view-detect">
+                    <div class="detect-grid">
+                        <!-- Left: Viewport Card -->
+                        <div class="surface-card viewport-card">
+                            <div class="card-head compact-head">
+                                <div class="viewport-head-left">
+                                    <span class="meta-chip" id="sourceStateBadge">STANDBY</span>
+                                    <span class="mono head-meta-text" id="hudResolution">RES --x--</span>
+                                    <span class="mono head-meta-text" id="hudConfig">CONF 25% · CLAHE ON</span>
+                                </div>
+                                <span class="mono head-meta-text" id="liveClock">--:--:--</span>
+                            </div>
+
+                            <!-- Stage Frame -->
+                            <div class="stage-frame state-safe" id="stageFrame">
+                                <video id="webcamVideo" class="stage-media hidden" autoplay muted playsinline></video>
+                                <img id="uploadedImage" class="stage-media hidden"
+                                    alt="Pratinjau gambar deteksi api dan asap">
+                                <video id="uploadedVideo" class="stage-media hidden" playsinline></video>
+                                <canvas id="overlayCanvas" class="overlay-canvas"></canvas>
+
+                                <!-- Camera Prompt -->
+                                <div class="stage-placeholder" id="cameraPrompt">
+                                    <div class="placeholder-icon">
+                                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+                                            stroke-linejoin="round">
+                                            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" />
+                                            <circle cx="12" cy="13" r="3.5" />
+                                        </svg>
+                                    </div>
+                                    <h3>Pemantauan Kamera Real-Time</h3>
+                                    <p>Aktifkan kamera perangkat atau webcam untuk mendeteksi titik api dan gumpalan
+                                        asap secara langsung.</p>
+                                    <button type="button" class="btn btn-primary" id="startCameraBtn">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                            stroke-linejoin="round">
+                                            <polygon points="6 3 20 12 6 21 6 3" />
+                                        </svg>
+                                        <span>Mulai Kamera</span>
+                                    </button>
+                                </div>
+
+                                <!-- Image Dropzone -->
+                                <div class="stage-placeholder dropzone hidden" id="imageDropzone">
+                                    <div class="placeholder-icon">
+                                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+                                            stroke-linejoin="round">
+                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                            <polyline points="17 8 12 3 7 8" />
+                                            <line x1="12" y1="3" x2="12" y2="15" />
+                                        </svg>
+                                    </div>
+                                    <h3>Unggah Gambar untuk Analisis</h3>
+                                    <p>Seret file gambar ke area ini atau pilih dari perangkat Anda (JPG, PNG, WEBP,
+                                        BMP).</p>
+                                    <button type="button" class="btn btn-primary" id="selectImageBtn">
+                                        <span>Pilih File Gambar</span>
+                                    </button>
+                                    <input type="file" id="imageFileInput"
+                                        accept="image/jpeg,image/png,image/webp,image/bmp" class="sr-only">
+                                </div>
+
+                                <!-- Video Dropzone -->
+                                <div class="stage-placeholder dropzone hidden" id="videoDropzone">
+                                    <div class="placeholder-icon">
+                                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+                                            stroke-linejoin="round">
+                                            <rect x="2" y="4" width="20" height="16" rx="2" />
+                                            <path d="m10 9 5 3-5 3V9Z" />
+                                        </svg>
+                                    </div>
+                                    <h3>Simulasi Feed CCTV dari File Video</h3>
+                                    <p>Unggah rekaman video (MP4, WEBM, MOV) untuk deteksi api dan asap frame-by-frame
+                                        saat presentasi.</p>
+                                    <button type="button" class="btn btn-primary" id="selectVideoBtn">
+                                        <span>Pilih File Video</span>
+                                    </button>
+                                    <input type="file" id="videoFileInput"
+                                        accept="video/mp4,video/webm,video/quicktime,video/*" class="sr-only">
+                                </div>
+
+                                <!-- Loader -->
+                                <div class="stage-loader hidden" id="stageLoader">
+                                    <div class="spinner" aria-hidden="true"></div>
+                                    <span>Menganalisis frame dengan YOLOv8...</span>
+                                </div>
+
+                                <!-- Alert Strip -->
+                                <div class="stage-alert-strip hidden" id="stageAlertStrip">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+                                        <line x1="12" y1="9" x2="12" y2="13" />
+                                        <line x1="12" y1="17" x2="12.01" y2="17" />
+                                    </svg>
+                                    <span id="stageAlertText">PERINGATAN KEBAKARAN TERDETEKSI</span>
+                                </div>
+                            </div>
+
+                            <!-- Camera Toolbar -->
+                            <div class="stage-toolbar" id="cameraToolbar">
+                                <div class="toolbar-group">
+                                    <button type="button" class="btn btn-danger hidden" id="stopCameraBtn">
+                                        Hentikan Kamera
+                                    </button>
+                                    <button type="button" class="btn btn-secondary" id="switchCameraBtn" disabled>
+                                        Ganti Kamera
+                                    </button>
+                                    <button type="button" class="btn btn-secondary" id="cameraSnapshotBtn" disabled>
+                                        Simpan Snapshot
+                                    </button>
+                                </div>
+                                <div class="toolbar-group">
+                                    <button type="button" class="btn btn-ghost" id="fullscreenBtn">Layar Penuh</button>
+                                </div>
+                            </div>
+
+                            <!-- Image Toolbar -->
+                            <div class="stage-toolbar hidden" id="imageToolbar">
+                                <div class="toolbar-group">
+                                    <button type="button" class="btn btn-secondary" id="changeImageBtn">Ganti Gambar</button>
+                                    <button type="button" class="btn btn-primary" id="reanalyzeImageBtn" disabled>
+                                        Analisis Ulang
+                                    </button>
+                                    <button type="button" class="btn btn-secondary" id="downloadImageBtn" disabled>
+                                        Unduh Hasil
+                                    </button>
+                                </div>
+                                <div class="toolbar-group">
+                                    <span class="file-name-label mono" id="imageFileName">Belum ada file</span>
+                                    <button type="button" class="btn btn-ghost" id="clearImageBtn" disabled>Reset</button>
+                                </div>
+                            </div>
+
+                            <!-- Video Toolbar -->
+                            <div class="stage-toolbar video-toolbar hidden" id="videoToolbar">
+                                <div class="video-progress-wrap hidden" id="videoDetectProgress">
+                                    <div class="video-progress-head">
+                                        <span id="videoProgressText">Mendeteksi dari 00:00...</span>
+                                        <span class="mono" id="videoProgressPct">0%</span>
+                                    </div>
+                                    <div class="video-progress-track">
+                                        <div class="video-progress-fill" id="videoProgressFill"></div>
+                                    </div>
+                                </div>
+                                <div class="video-seek-row">
+                                    <button type="button" class="btn btn-primary btn-sm" id="detectVideoBtn" disabled>
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                            stroke-linejoin="round" id="detectVideoIcon">
+                                            <circle cx="11" cy="11" r="8" />
+                                            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                                        </svg>
+                                        <span id="detectVideoLabel">Deteksi Video</span>
+                                    </button>
+                                    <button type="button" class="btn btn-secondary btn-sm" id="playPauseVideoBtn" disabled>
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+                                            stroke-linejoin="round" id="playPauseIcon">
+                                            <polygon points="6 3 20 12 6 21 6 3" />
+                                        </svg>
+                                        <span id="playPauseLabel">Putar</span>
+                                    </button>
+                                    <input type="range" id="videoSeekBar" class="seek-slider" min="0" max="100"
+                                        value="0" step="0.1" disabled aria-label="Posisi waktu video">
+                                    <span class="mono time-readout" id="videoTimeReadout">00:00 / 00:00</span>
+                                </div>
+                                <div class="video-actions-row">
+                                    <div class="toolbar-group">
+                                        <button type="button" class="btn btn-secondary btn-sm" id="changeVideoBtn">
+                                            Ganti Video
+                                        </button>
+                                        <label class="inline-select-label" for="videoStepSelect">
+                                            <span>Interval</span>
+                                            <select id="videoStepSelect" class="compact-select" disabled>
+                                                <option value="0.5">0.5 dtk</option>
+                                                <option value="1" selected>1.0 dtk</option>
+                                                <option value="2">2.0 dtk</option>
+                                            </select>
+                                        </label>
+                                        <label class="inline-select-label" for="videoSpeedSelect">
+                                            <span>Kecepatan</span>
+                                            <select id="videoSpeedSelect" class="compact-select" disabled>
+                                                <option value="0.5">0.5x</option>
+                                                <option value="1" selected>1.0x</option>
+                                                <option value="1.5">1.5x</option>
+                                            </select>
+                                        </label>
+                                        <label class="inline-check-label" for="videoLoopCheck">
+                                            <input type="checkbox" id="videoLoopCheck" checked>
+                                            <span>Loop</span>
+                                        </label>
+                                        <button type="button" class="btn btn-secondary btn-sm" id="videoSnapshotBtn"
+                                            disabled>
+                                            Snapshot
+                                        </button>
+                                    </div>
+                                    <div class="toolbar-group">
+                                        <span class="file-name-label mono" id="videoFileName">Belum ada video</span>
+                                        <button type="button" class="btn btn-ghost btn-sm" id="clearVideoBtn"
+                                            disabled>Reset</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right: Clean Telemetry + Calibration Rail -->
+                        <div class="detect-sidebar">
+                            <!-- Compact KPI Cards -->
+                            <div class="mini-kpi-grid">
+                                <div class="mini-kpi-card" id="kpiFireCard">
+                                    <span class="mini-kpi-label">Api</span>
+                                    <strong class="mini-kpi-val mono text-fire" id="fireCount">0</strong>
+                                </div>
+                                <div class="mini-kpi-card" id="kpiSmokeCard">
+                                    <span class="mini-kpi-label">Asap</span>
+                                    <strong class="mini-kpi-val mono text-smoke" id="smokeCount">0</strong>
+                                </div>
+                                <div class="mini-kpi-card">
+                                    <span class="mini-kpi-label">Latensi</span>
+                                    <strong class="mini-kpi-val mono"><span id="latencyValue">0</span><small>ms</small></strong>
+                                </div>
+                                <div class="mini-kpi-card">
+                                    <span class="mini-kpi-label">FPS</span>
+                                    <strong class="mini-kpi-val mono"><span id="fpsCounter">0</span></strong>
+                                </div>
+                            </div>
+
+                            <!-- Calibration Card -->
+                            <div class="surface-card">
+                                <div class="card-head compact-head">
+                                    <h3>Kalibrasi &amp; Peringatan</h3>
+                                    <span class="mono head-meta-text" id="maxConfValue">Maks 0%</span>
+                                </div>
+                                <div class="control-body">
+                                    <div class="slider-control">
+                                        <div class="control-label-row">
+                                            <label for="confSlider">Confidence Threshold</label>
+                                            <span class="mono value-pill" id="confValueLabel">25%</span>
+                                        </div>
+                                        <input type="range" id="confSlider" min="0.10" max="0.90" step="0.05"
+                                            value="0.25">
+                                    </div>
+
+                                    <div class="slider-control" id="intervalControlWrap">
+                                        <div class="control-label-row">
+                                            <label for="intervalSlider">Interval Sampling</label>
+                                            <span class="mono value-pill" id="intervalValueLabel">150 ms</span>
+                                        </div>
+                                        <input type="range" id="intervalSlider" min="100" max="1000" step="50"
+                                            value="150">
+                                    </div>
+
+                                    <div class="toggle-list">
+                                        <label class="toggle-row" for="claheToggle">
+                                            <div class="toggle-copy">
+                                                <span class="toggle-title">Normalisasi CLAHE</span>
+                                                <span class="toggle-desc">Selaras dengan preprocessing latih</span>
+                                            </div>
+                                            <input type="checkbox" id="claheToggle" class="switch-input" checked>
+                                            <span class="switch-track" aria-hidden="true"></span>
+                                        </label>
+
+                                        <label class="toggle-row" for="alarmToggle">
+                                            <div class="toggle-copy">
+                                                <span class="toggle-title">Alarm Suara</span>
+                                                <span class="toggle-desc">Sirine otomatis saat ancaman muncul</span>
+                                            </div>
+                                            <input type="checkbox" id="alarmToggle" class="switch-input">
+                                            <span class="switch-track" aria-hidden="true"></span>
+                                        </label>
+
+                                        <label class="toggle-row" for="autoSnapshotToggle">
+                                            <div class="toggle-copy">
+                                                <span class="toggle-title">Auto-Snapshot Log</span>
+                                                <span class="toggle-desc">Rekam foto bukti otomatis (jeda 4 dtk)</span>
+                                            </div>
+                                            <input type="checkbox" id="autoSnapshotToggle" class="switch-input" checked>
+                                            <span class="switch-track" aria-hidden="true"></span>
+                                        </label>
+                                    </div>
+
+                                    <button type="button" class="btn btn-secondary btn-sm btn-block" id="testAlarmBtn">
+                                        Uji Suara Alarm
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Active Detections List Card -->
+                            <div class="surface-card">
+                                <div class="card-head compact-head">
+                                    <h3>Objek Terdeteksi</h3>
+                                    <span class="meta-chip mono" id="totalDetectionsPill">0</span>
+                                </div>
+                                <div class="detection-list" id="detectionList">
+                                    <div class="empty-state-compact">
+                                        Belum ada objek api atau asap yang terdeteksi.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== VIEW 3: LOG INSIDEN ==================== -->
+                <section class="view-section hidden" id="view-incidents">
+                    <div class="surface-card">
+                        <div class="card-head">
+                            <div>
+                                <h2>Riwayat insiden &amp; snapshot</h2>
+                                <p>Daftar seluruh kejadian deteksi api, asap, dan snapshot manual yang tersimpan.</p>
+                            </div>
+                            <div class="toolbar-group">
+                                <div class="filter-pills" role="group" aria-label="Filter level insiden">
+                                    <button type="button" class="filter-pill active" data-filter="ALL">Semua</button>
+                                    <button type="button" class="filter-pill" data-filter="CRITICAL">Bahaya Api</button>
+                                    <button type="button" class="filter-pill" data-filter="WARNING">Waspada Asap</button>
+                                </div>
+                                <button type="button" class="btn btn-secondary btn-sm" id="exportCsvBtn">Export CSV</button>
+                                <button type="button" class="btn btn-secondary btn-sm" id="exportJsonBtn">Export JSON</button>
+                                <button type="button" class="btn btn-ghost btn-sm" id="clearIncidentsBtn">Hapus Log</button>
+                            </div>
+                        </div>
+
+                        <div class="table-container">
+                            <table class="clean-table">
+                                <thead>
+                                    <tr>
+                                        <th>Waktu</th>
+                                        <th>Sumber</th>
+                                        <th>Tingkat Ancaman</th>
+                                        <th>Api</th>
+                                        <th>Asap</th>
+                                        <th>Conf. Maks</th>
+                                        <th>Latensi</th>
+                                        <th class="col-action">Snapshot</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="incidentTableBody">
+                                    <tr class="empty-row">
+                                        <td colspan="8">Belum ada insiden tercatat. Insiden terekam otomatis saat api
+                                            atau asap terdeteksi.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== VIEW 4: TELEMETRI ==================== -->
+                <section class="view-section hidden" id="view-telemetry">
+                    <div class="stat-cards-grid cols-4">
+                        <div class="stat-card">
+                            <div class="stat-icon-box icon-neutral">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="2" y="3" width="20" height="14" rx="2" />
+                                    <line x1="8" y1="21" x2="16" y2="21" />
+                                    <line x1="12" y1="17" x2="12" y2="21" />
+                                </svg>
+                            </div>
+                            <span class="stat-card-label">Frame dianalisis</span>
+                            <strong class="stat-card-number mono" id="statFramesAnalyzed">0</strong>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-icon-box icon-fire">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path
+                                        d="M12 2c.5 3.2-1.8 5.2-1.8 7.8 0 1.4 1 2.4 2.3 2.4 1.5 0 2.5-1.3 2.5-3.2 2.4 1.6 4 4.3 4 7.3A7 7 0 0 1 5 16.3c0-3.5 2.4-6.4 4.3-8.6C10.8 6 11.7 4.2 12 2Z" />
+                                </svg>
+                            </div>
+                            <span class="stat-card-label">Puncak deteksi api</span>
+                            <strong class="stat-card-number mono text-fire" id="statPeakFire">0</strong>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-icon-box icon-smoke">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+                                </svg>
+                            </div>
+                            <span class="stat-card-label">Puncak deteksi asap</span>
+                            <strong class="stat-card-number mono text-smoke" id="statPeakSmoke">0</strong>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-icon-box icon-safe">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="9" />
+                                    <polyline points="12 7 12 12 15 15" />
+                                </svg>
+                            </div>
+                            <span class="stat-card-label">Rata-rata latensi</span>
+                            <strong class="stat-card-number mono" id="statAvgLatency">0 ms</strong>
+                        </div>
+                    </div>
+
+                    <div class="surface-card">
+                        <div class="card-head">
+                            <div>
+                                <h2>Grafik deteksi real-time</h2>
+                                <p>Fluktuasi jumlah objek api dan asap pada 30 sampel inferensi terakhir.</p>
+                            </div>
+                            <div class="chart-legend">
+                                <span class="legend-item"><i class="legend-dot dot-fire"></i>Api (Fire)</span>
+                                <span class="legend-item"><i class="legend-dot dot-smoke"></i>Asap (Smoke)</span>
+                            </div>
+                        </div>
+                        <div class="chart-body">
+                            <div class="chart-canvas-wrap">
+                                <canvas id="telemetryChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== VIEW 5: EVALUASI MODEL ==================== -->
+                <section class="view-section hidden" id="view-analytics">
+                    <div class="stat-cards-grid cols-4">
+                        <div class="stat-card">
+                            <div class="stat-icon-box icon-fire">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="9" />
+                                    <circle cx="12" cy="12" r="4" />
+                                </svg>
+                            </div>
+                            <span class="stat-card-label">mAP@0.50 (terbaik)</span>
+                            <strong class="stat-card-number mono" id="metricMap50">64.3%</strong>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-icon-box icon-smoke">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                                </svg>
+                            </div>
+                            <span class="stat-card-label">mAP@0.50:0.95</span>
+                            <strong class="stat-card-number mono" id="metricMap95">35.4%</strong>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-icon-box icon-safe">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12" />
+                                </svg>
+                            </div>
+                            <span class="stat-card-label" id="metricPrecisionNote">Precision (puncak 72.3%)</span>
+                            <strong class="stat-card-number mono" id="metricPrecision">69.1%</strong>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-icon-box icon-neutral">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 12a9 9 0 1 1-9-9" />
+                                    <polyline points="21 3 12 12" />
+                                </svg>
+                            </div>
+                            <span class="stat-card-label" id="metricRecallNote">Recall (puncak 58.5%)</span>
+                            <strong class="stat-card-number mono" id="metricRecall">58.5%</strong>
+                        </div>
+                    </div>
+
+                    <div class="analytics-two-col">
+                        <div class="surface-card">
+                            <div class="card-head">
+                                <div>
+                                    <h2>Kurva evaluasi training</h2>
+                                    <p>Perkembangan mAP@0.50 dan mAP@0.50:0.95 dari epoch 1 hingga 74.</p>
+                                </div>
+                                <div class="chart-legend">
+                                    <span class="legend-item"><i class="legend-dot dot-fire"></i>mAP@50</span>
+                                    <span class="legend-item"><i class="legend-dot dot-smoke"></i>mAP@50-95</span>
+                                </div>
+                            </div>
+                            <div class="chart-body">
+                                <div class="chart-canvas-wrap">
+                                    <canvas id="trainingCurveChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="surface-card">
+                            <div class="card-head">
+                                <div>
+                                    <h2>Normalized confusion matrix</h2>
+                                    <p>Proporsi prediksi (baris) terhadap kelas aktual (kolom).</p>
+                                </div>
+                            </div>
+                            <div class="chart-body">
+                                <div class="cm-container" id="confusionMatrixContainer"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="surface-card">
+                        <div class="card-head">
+                            <div>
+                                <h2>Spesifikasi model &amp; dataset</h2>
+                                <p>Konfigurasi pelatihan bobot aktif yang digunakan pada server inferensi.</p>
+                            </div>
+                            <span class="meta-chip mono" id="footerModelPath">best.pt (fire, smoke)</span>
+                        </div>
+                        <div class="table-container">
+                            <table class="clean-table">
+                                <tbody>
+                                    <tr>
+                                        <td><strong>Arsitektur</strong></td>
+                                        <td class="mono text-muted-cell" id="specArch">YOLOv8n (Nano)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Resolusi Input</strong></td>
+                                        <td class="mono text-muted-cell" id="specInput">640 x 640</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Dataset (Train / Validasi)</strong></td>
+                                        <td class="mono text-muted-cell" id="specDataset">1.596 / 400 gambar</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Training Epoch</strong></td>
+                                        <td class="mono text-muted-cell" id="specEpochs">74 / 100 (Best: 66)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Preprocessing</strong></td>
+                                        <td class="text-muted-cell" id="specPreproc">CLAHE (LAB L-channel) + 640x640 Letterbox</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Hidden Capture Canvas -->
+    <canvas id="captureCanvas" class="hidden-canvas"></canvas>
+
+    <!-- ======================== MODAL: ENDPOINT SETTINGS ======================== -->
+    <div class="modal-backdrop hidden" id="endpointModal" role="dialog" aria-modal="true"
+        aria-labelledby="endpointModalTitle">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="endpointModalTitle">Konfigurasi Backend API</h3>
+                <button type="button" class="icon-close-btn" id="closeEndpointModalBtn" aria-label="Tutup">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-desc">Pilih server inferensi YOLOv8 yang digunakan. Beralih cepat antara Hugging Face
+                    Space dan server lokal saat presentasi.</p>
+
+                <div class="preset-grid">
+                    <button type="button" class="preset-card"
+                        data-preset-url="https://givaro-fire-smoke-detector.hf.space">
+                        <strong>Hugging Face Cloud</strong>
+                        <span class="mono">givaro-fire-smoke-detector.hf.space</span>
+                    </button>
+                    <button type="button" class="preset-card" data-preset-url="http://localhost:7860">
+                        <strong>Server Lokal (Port 7860)</strong>
+                        <span class="mono">http://localhost:7860</span>
                     </button>
                 </div>
 
-                <!-- Stats Panel (Overlay) -->
-                <div class="stats-panel glass-panel" id="statsPanel">
-                    <div class="stat-row">
-                        <span class="stat-icon">🔥</span>
-                        <div class="stat-info">
-                            <span class="stat-value" id="fireCount">0</span>
-                            <span class="stat-label">Fire</span>
-                        </div>
-                    </div>
-                    <div class="stat-row">
-                        <span class="stat-icon">💨</span>
-                        <div class="stat-info">
-                            <span class="stat-value" id="smokeCount">0</span>
-                            <span class="stat-label">Smoke</span>
-                        </div>
-                    </div>
-                    <div class="stat-row">
-                        <span class="stat-icon">⏱️</span>
-                        <div class="stat-info">
-                            <span class="stat-value" id="fpsCounter">0</span>
-                            <span class="stat-label">FPS</span>
-                        </div>
-                    </div>
-                </div>
+                <label class="field-label" for="customApiUrlInput">URL Backend Kustom</label>
+                <input type="url" id="customApiUrlInput" class="text-input mono"
+                    placeholder="https://example.hf.space atau http://127.0.0.1:7860">
             </div>
-
-            <canvas id="captureCanvas" class="hidden-canvas"></canvas>
-        </main>
-
-        <!-- Footer -->
-        <footer class="footer">
-            <p>Fire & Smoke Detection System — Powered by YOLOv8 Deep Learning</p>
-        </footer>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" id="cancelEndpointBtn">Batal</button>
+                <button type="button" class="btn btn-primary" id="saveEndpointBtn">Simpan &amp; Uji Koneksi</button>
+            </div>
+        </div>
     </div>
 
-    <script src="script.js"></script>
+    <!-- ======================== MODAL: SNAPSHOT PREVIEW ======================== -->
+    <div class="modal-backdrop hidden" id="snapshotModal" role="dialog" aria-modal="true"
+        aria-labelledby="snapshotModalTitle">
+        <div class="modal-card modal-wide">
+            <div class="modal-header">
+                <h3 id="snapshotModalTitle">Bukti Snapshot Insiden</h3>
+                <button type="button" class="icon-close-btn" id="closeSnapshotModalBtn" aria-label="Tutup">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="snapshot-preview-wrap">
+                    <img id="snapshotModalImg" alt="Pratinjau snapshot kejadian">
+                </div>
+                <p class="mono snapshot-meta-text" id="snapshotModalMeta"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" id="closeSnapshotFooterBtn">Tutup</button>
+                <a id="downloadSnapshotLink" class="btn btn-primary" download="firesense-snapshot.jpg">Unduh Snapshot</a>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="./script.js"></script>
 </body>
 
 </html>
