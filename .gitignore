@@ -23,6 +23,7 @@ npm-debug.log*
 dataset/
 fire_smoke/
 fire_smoke-*/
+koleksi_kebakaran/
 yolov8n.pt
 epoch*.pt
 last.pt

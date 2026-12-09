@@ -1,3 +1,4 @@
+# Build from repository root: docker build -f backend/Dockerfile -t firesense-api .
 FROM python:3.10-slim
 
 WORKDIR /app
@@ -9,11 +10,11 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements and install
-COPY requirements.txt .
+COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy backend code
-COPY main.py .
+COPY backend/main.py .
 
 # Copy model weights
 COPY model/best.pt /app/model/best.pt
