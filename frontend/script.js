@@ -6,6 +6,7 @@
 
 const DEFAULT_HF_API = "https://givaro-fire-smoke-detector.hf.space";
 const STORAGE_KEY_API = "firesense_api_url";
+const STORAGE_KEY_THEME = "firesense_theme";
 
 const VIEW_METADATA = {
     overview: {
@@ -158,6 +159,7 @@ const dom = {};
 // ========================
 document.addEventListener("DOMContentLoaded", () => {
     cacheDom();
+    initTheme();
     bindEvents();
     updateEndpointUi();
     updateHudConfig();
@@ -193,7 +195,7 @@ function cacheDom() {
         "sidebar", "sidebarBackdrop", "mobileMenuBtn", "mobileThreatPill",
         "navDetectGroup", "navDetectToggle", "navDetectSublist", "incidentCountBadge",
         "sidebarStatusDot", "endpointShortLabel", "sidebarStatusText", "endpointModalBtn",
-        "pageTitle", "pageSubtitle", "threatBanner", "threatLabel", "refreshConnectionBtn",
+        "pageTitle", "pageSubtitle", "threatBanner", "threatLabel", "themeToggleBtn", "themeToggleLabel", "refreshConnectionBtn",
         "fallbackNotice", "fallbackNoticeText",
         "view-overview", "view-detect", "view-incidents", "view-telemetry", "view-analytics",
         "ovFireCard", "ovSmokeCard", "ovPeakFire", "ovPeakSmoke", "ovTotalIncidents",
@@ -248,6 +250,14 @@ function bindEvents() {
 
     dom.jumpViewTriggers.forEach((el) => {
         el.addEventListener("click", () => navigateTo(el.dataset.jumpView));
+        if (el.tagName !== "BUTTON" && el.tagName !== "A") {
+            el.addEventListener("keydown", (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    navigateTo(el.dataset.jumpView);
+                }
+            });
+        }
     });
 
     dom.navDetectToggle.addEventListener("click", () => {
@@ -260,6 +270,9 @@ function bindEvents() {
     dom.sidebarBackdrop.addEventListener("click", closeMobileSidebar);
 
     // Header & API modal
+    if (dom.themeToggleBtn) {
+        dom.themeToggleBtn.addEventListener("click", toggleTheme);
+    }
     dom.refreshConnectionBtn.addEventListener("click", checkApiConnection);
     dom.endpointModalBtn.addEventListener("click", openEndpointModal);
     dom.closeEndpointModalBtn.addEventListener("click", closeEndpointModal);
@@ -1613,12 +1626,12 @@ function drawBoxesOnContext(ctx, detections, srcW, srcH, targetRect) {
         const isFire = cls === "fire";
         const isSmoke = cls === "smoke";
 
-        const strokeColor = isFire ? "#ff4d2e" : isSmoke ? "#38bdf8" : "#10b981";
+        const strokeColor = isFire ? "#d9381e" : isSmoke ? "#387899" : "#1b6b4a";
         const fillColor = isFire
-            ? "rgba(255, 77, 46, 0.11)"
+            ? "rgba(217, 56, 30, 0.14)"
             : isSmoke
-              ? "rgba(56, 189, 248, 0.11)"
-              : "rgba(16, 185, 129, 0.11)";
+              ? "rgba(56, 120, 153, 0.14)"
+              : "rgba(27, 107, 74, 0.14)";
 
         const x = targetRect.x + det.bbox.x1 * scaleX;
         const y = targetRect.y + det.bbox.y1 * scaleY;
@@ -1633,7 +1646,7 @@ function drawBoxesOnContext(ctx, detections, srcW, srcH, targetRect) {
         ctx.strokeRect(x, y, w, h);
 
         const label = cls.toUpperCase();
-        ctx.font = '700 12px "JetBrains Mono", monospace';
+        ctx.font = '700 12px "IBM Plex Mono", monospace';
         const metrics = ctx.measureText(label);
         const padX = 8;
         const pillH = 22;
@@ -1984,6 +1997,72 @@ function recordTelemetryPoint(fire, smoke, latencyMs) {
     }
 }
 
+function getThemeTokens() {
+    const styles = getComputedStyle(document.documentElement);
+    const read = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    return {
+        isDark,
+        grid: read("--chart-grid", isDark ? "rgba(190, 184, 172, 0.16)" : "rgba(94, 90, 81, 0.2)"),
+        axis: read("--chart-axis", isDark ? "#9e978a" : "#5e5a51"),
+        fire: read("--chart-fire", isDark ? "#e85d42" : "#b8321a"),
+        fireFill: read("--chart-fire-fill", isDark ? "rgba(232, 93, 66, 0.16)" : "rgba(184, 50, 26, 0.12)"),
+        smoke: read("--chart-smoke", isDark ? "#7bb8d6" : "#285e7a"),
+        smokeFill: read("--chart-smoke-fill", isDark ? "rgba(123, 184, 214, 0.14)" : "rgba(40, 94, 122, 0.13)"),
+    };
+}
+
+function applyTheme(theme, persist = false) {
+    const isDark = theme === "dark";
+    if (isDark) {
+        document.documentElement.setAttribute("data-theme", "dark");
+    } else {
+        document.documentElement.removeAttribute("data-theme");
+    }
+
+    if (dom.themeToggleBtn) {
+        dom.themeToggleBtn.setAttribute("aria-pressed", String(isDark));
+        dom.themeToggleBtn.setAttribute("aria-label", isDark ? "Ubah ke mode terang" : "Ubah ke mode gelap");
+    }
+    if (dom.themeToggleLabel) {
+        dom.themeToggleLabel.textContent = isDark ? "Terang" : "Gelap";
+    }
+
+    if (persist) {
+        try {
+            localStorage.setItem(STORAGE_KEY_THEME, isDark ? "dark" : "light");
+        } catch {
+            // Ignore storage errors
+        }
+    }
+
+    if (dom.confusionMatrixContainer) {
+        renderConfusionMatrix(state.modelMetrics);
+    }
+    if (state.activeView === "telemetry") {
+        drawTelemetryChart();
+    } else if (state.activeView === "analytics") {
+        drawTrainingCurveChart();
+    }
+}
+
+function initTheme() {
+    let saved = "light";
+    try {
+        if (localStorage.getItem(STORAGE_KEY_THEME) === "dark") {
+            saved = "dark";
+        }
+    } catch {
+        // Ignore storage errors
+    }
+    applyTheme(saved, false);
+}
+
+function toggleTheme() {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    applyTheme(isDark ? "light" : "dark", true);
+}
+
 function drawTelemetryChart() {
     const canvas = dom.telemetryChart;
     if (!canvas) return;
@@ -2000,6 +2079,7 @@ function drawTelemetryChart() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
+    const theme = getThemeTokens();
     const pad = { top: 14, right: 16, bottom: 28, left: 36 };
     const plotW = w - pad.left - pad.right;
     const plotH = h - pad.top - pad.bottom;
@@ -2007,28 +2087,28 @@ function drawTelemetryChart() {
     const data = state.telemetrySeries;
     const maxVal = Math.max(4, ...data.map((d) => Math.max(d.fire, d.smoke)));
 
-    ctx.font = '500 11px "JetBrains Mono", monospace';
+    ctx.font = '500 11px "IBM Plex Mono", monospace';
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
     const steps = 4;
     for (let i = 0; i <= steps; i++) {
         const y = pad.top + (plotH / steps) * i;
         const val = Math.round(maxVal - (maxVal / steps) * i);
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+        ctx.strokeStyle = theme.grid;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(pad.left, y);
         ctx.lineTo(w - pad.right, y);
         ctx.stroke();
 
-        ctx.fillStyle = "#64748b";
+        ctx.fillStyle = theme.axis;
         ctx.fillText(String(val), pad.left - 8, y);
     }
 
     if (!data.length) {
         ctx.textAlign = "center";
-        ctx.fillStyle = "#64748b";
-        ctx.font = '500 12px "Inter", sans-serif';
+        ctx.fillStyle = theme.axis;
+        ctx.font = '500 12px "IBM Plex Sans", sans-serif';
         ctx.fillText(
             "Menunggu sampel inferensi dari Live Camera, Upload Gambar, atau Upload Video...",
             pad.left + plotW / 2,
@@ -2069,11 +2149,11 @@ function drawTelemetryChart() {
         });
     };
 
-    drawSeries("smoke", "#38bdf8", "rgba(56, 189, 248, 0.12)");
-    drawSeries("fire", "#ff4d2e", "rgba(255, 77, 46, 0.14)");
+    drawSeries("smoke", theme.smoke, theme.smokeFill);
+    drawSeries("fire", theme.fire, theme.fireFill);
 
-    ctx.fillStyle = "#64748b";
-    ctx.font = '500 10px "JetBrains Mono", monospace';
+    ctx.fillStyle = theme.axis;
+    ctx.font = '500 10px "IBM Plex Mono", monospace';
     ctx.textBaseline = "top";
     const labelIndices = data.length <= 2 ? [0, data.length - 1] : [0, Math.floor(data.length / 2), data.length - 1];
     labelIndices.forEach((idx) => {
@@ -2099,27 +2179,28 @@ function drawTrainingCurveChart() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
+    const theme = getThemeTokens();
     const history = state.modelMetrics?.history || FALLBACK_MODEL_METRICS.history;
     const pad = { top: 14, right: 16, bottom: 28, left: 42 };
     const plotW = w - pad.left - pad.right;
     const plotH = h - pad.top - pad.bottom;
     const maxEpoch = history[history.length - 1]?.epoch || 74;
 
-    ctx.font = '500 11px "JetBrains Mono", monospace';
+    ctx.font = '500 11px "IBM Plex Mono", monospace';
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
     const maxY = 0.8;
     for (let i = 0; i <= 4; i++) {
         const val = maxY - (maxY / 4) * i;
         const y = pad.top + (plotH / 4) * i;
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+        ctx.strokeStyle = theme.grid;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(pad.left, y);
         ctx.lineTo(w - pad.right, y);
         ctx.stroke();
 
-        ctx.fillStyle = "#64748b";
+        ctx.fillStyle = theme.axis;
         ctx.fillText(`${Math.round(val * 100)}%`, pad.left - 8, y);
     }
 
@@ -2144,11 +2225,11 @@ function drawTrainingCurveChart() {
         ctx.stroke();
     };
 
-    plotCurve("map50", "#ff4d2e", "rgba(255, 77, 46, 0.12)");
-    plotCurve("map50_95", "#38bdf8", "rgba(56, 189, 248, 0.12)");
+    plotCurve("map50", theme.fire, theme.fireFill);
+    plotCurve("map50_95", theme.smoke, theme.smokeFill);
 
-    ctx.fillStyle = "#64748b";
-    ctx.font = '500 10px "JetBrains Mono", monospace';
+    ctx.fillStyle = theme.axis;
+    ctx.font = '500 10px "IBM Plex Mono", monospace';
     ctx.textBaseline = "top";
     [1, Math.round(maxEpoch / 2), maxEpoch].forEach((ep, i) => {
         const x = pad.left + ((ep - 1) / Math.max(1, maxEpoch - 1)) * plotW;
@@ -2161,6 +2242,7 @@ function renderConfusionMatrix(data) {
     const cm = data?.confusion_matrix_normalized || FALLBACK_MODEL_METRICS.confusion_matrix_normalized;
     const labels = cm.labels || ["fire", "smoke", "background"];
     const matrix = cm.matrix || [];
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
 
     const cellsHtml = [];
     cellsHtml.push('<div class="cm-head-cell">Pred \\ True</div>');
@@ -2172,13 +2254,27 @@ function renderConfusionMatrix(data) {
         cellsHtml.push(`<div class="cm-row-label">${escapeHtml(labels[rIdx] || "")}</div>`);
         row.forEach((val, cIdx) => {
             const isDiagonal = rIdx === cIdx && rIdx < 2;
-            const alpha = Math.max(0.06, Math.min(0.68, val * 0.78));
-            const bg = isDiagonal
-                ? `rgba(16, 185, 129, ${alpha.toFixed(2)})`
-                : val > 0
-                  ? `rgba(255, 77, 46, ${(alpha * 0.65).toFixed(2)})`
-                  : "rgba(148, 163, 184, 0.04)";
-            const textColor = val >= 0.35 ? "#ffffff" : "#94a3b8";
+            let bg;
+            let textColor;
+
+            if (val <= 0) {
+                bg = isDark ? "#24221f" : "#f2efe8";
+                textColor = isDark ? "#beb8ac" : "#4a4740";
+            } else if (isDiagonal) {
+                if (val >= 0.45) {
+                    bg = isDark ? "#1e5c41" : "#1b6b4a";
+                    textColor = "#ffffff";
+                } else {
+                    bg = isDark ? "#162921" : "#e6f4ed";
+                    textColor = isDark ? "#86d9b1" : "#15573c";
+                }
+            } else if (val >= 0.5) {
+                bg = isDark ? "#9e2d18" : "#b8321a";
+                textColor = "#ffffff";
+            } else {
+                bg = isDark ? "#3d211b" : "#faebe7";
+                textColor = isDark ? "#f5b4a8" : "#911b12";
+            }
 
             cellsHtml.push(
                 `<div class="cm-cell" style="background:${bg}; color:${textColor}">${val.toFixed(2)}</div>`

@@ -6,13 +6,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FireSense | Fire &amp; Smoke Command Center</title>
     <link rel="icon" type="image/svg+xml"
-        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff4d2e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2c.5 3.2-1.8 5.2-1.8 7.8 0 1.4 1 2.4 2.3 2.4 1.5 0 2.5-1.3 2.5-3.2 2.4 1.6 4 4.3 4 7.3A7 7 0 0 1 5 16.3c0-3.5 2.4-6.4 4.3-8.6C10.8 6 11.7 4.2 12 2Z'/%3E%3C/svg%3E">
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8321a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2c.5 3.2-1.8 5.2-1.8 7.8 0 1.4 1 2.4 2.3 2.4 1.5 0 2.5-1.3 2.5-3.2 2.4 1.6 4 4.3 4 7.3A7 7 0 0 1 5 16.3c0-3.5 2.4-6.4 4.3-8.6C10.8 6 11.7 4.2 12 2Z'/%3E%3C/svg%3E">
     <meta name="description"
         content="Sistem deteksi dini kebakaran dan asap berbasis YOLOv8 dengan pemantauan kamera, gambar, video, log insiden, dan evaluasi model.">
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem("firesense_theme") === "dark") {
+                    document.documentElement.setAttribute("data-theme", "dark");
+                }
+            } catch (e) {}
+        })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -182,10 +191,33 @@
                             <span class="threat-dot" aria-hidden="true"></span>
                             <span id="threatLabel">Aman: Tidak ada ancaman</span>
                         </div>
+                        <button type="button" class="theme-toggle-btn" id="themeToggleBtn" aria-pressed="false"
+                            aria-label="Ubah ke mode gelap" title="Ganti tema tampilan (Terang / Gelap)">
+                            <svg class="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                            </svg>
+                            <svg class="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <circle cx="12" cy="12" r="4" />
+                                <line x1="12" y1="2" x2="12" y2="5" />
+                                <line x1="12" y1="19" x2="12" y2="22" />
+                                <line x1="4.93" y1="4.93" x2="7.05" y2="7.05" />
+                                <line x1="16.95" y1="16.95" x2="19.07" y2="19.07" />
+                                <line x1="2" y1="12" x2="5" y2="12" />
+                                <line x1="19" y1="12" x2="22" y2="12" />
+                                <line x1="4.93" y1="19.07" x2="7.05" y2="16.95" />
+                                <line x1="16.95" y1="7.05" x2="19.07" y2="4.93" />
+                            </svg>
+                            <span id="themeToggleLabel">Gelap</span>
+                        </button>
                         <button type="button" class="icon-action-btn" id="refreshConnectionBtn"
+                            aria-label="Periksa ulang koneksi API dan metrik"
                             title="Periksa ulang koneksi API dan metrik">
                             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M21 12a9 9 0 1 1-2.64-6.36" />
                                 <polyline points="21 3 21 9 15 9" />
                             </svg>
@@ -264,7 +296,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr class="clickable-row" data-jump-view="detect-camera">
+                                    <tr class="clickable-row" data-jump-view="detect-camera" tabindex="0">
                                         <td><strong>Live Camera</strong></td>
                                         <td class="text-muted-cell">Webcam / CCTV Real-Time (Depan &amp; Belakang)</td>
                                         <td><span class="inline-status" id="ovCameraStatus">Siap</span></td>
@@ -279,7 +311,7 @@
                                             </span>
                                         </td>
                                     </tr>
-                                    <tr class="clickable-row" data-jump-view="detect-image">
+                                    <tr class="clickable-row" data-jump-view="detect-image" tabindex="0">
                                         <td><strong>Upload Gambar</strong></td>
                                         <td class="text-muted-cell">Analisis foto JPG, PNG, WEBP, BMP + unduh anotasi</td>
                                         <td><span class="inline-status" id="ovImageStatus">Siap</span></td>
@@ -294,7 +326,7 @@
                                             </span>
                                         </td>
                                     </tr>
-                                    <tr class="clickable-row" data-jump-view="detect-video">
+                                    <tr class="clickable-row" data-jump-view="detect-video" tabindex="0">
                                         <td><strong>Upload Video</strong></td>
                                         <td class="text-muted-cell">Simulasi feed CCTV MP4, WEBM, MOV frame-by-frame</td>
                                         <td><span class="inline-status" id="ovVideoStatus">Siap</span></td>
@@ -309,7 +341,7 @@
                                             </span>
                                         </td>
                                     </tr>
-                                    <tr class="clickable-row" data-jump-view="analytics">
+                                    <tr class="clickable-row" data-jump-view="analytics" tabindex="0">
                                         <td><strong>Evaluasi Model YOLOv8n</strong></td>
                                         <td class="text-muted-cell">Dataset 1.996 gambar · 74 Epoch · CLAHE + Letterbox</td>
                                         <td class="mono text-muted-cell" id="ovMetricsSummary">mAP@50 64.3%</td>
