@@ -2080,14 +2080,14 @@ function drawTelemetryChart() {
     ctx.clearRect(0, 0, w, h);
 
     const theme = getThemeTokens();
-    const pad = { top: 14, right: 16, bottom: 28, left: 36 };
+    const pad = { top: 16, right: 18, bottom: 32, left: 42 };
     const plotW = w - pad.left - pad.right;
     const plotH = h - pad.top - pad.bottom;
 
     const data = state.telemetrySeries;
     const maxVal = Math.max(4, ...data.map((d) => Math.max(d.fire, d.smoke)));
 
-    ctx.font = '500 11px "IBM Plex Mono", monospace';
+    ctx.font = '500 12px "IBM Plex Mono", monospace';
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
     const steps = 4;
@@ -2102,13 +2102,13 @@ function drawTelemetryChart() {
         ctx.stroke();
 
         ctx.fillStyle = theme.axis;
-        ctx.fillText(String(val), pad.left - 8, y);
+        ctx.fillText(String(val), pad.left - 10, y);
     }
 
     if (!data.length) {
         ctx.textAlign = "center";
         ctx.fillStyle = theme.axis;
-        ctx.font = '500 12px "IBM Plex Sans", sans-serif';
+        ctx.font = '500 13.5px "IBM Plex Sans", sans-serif';
         ctx.fillText(
             "Menunggu sampel inferensi dari Live Camera, Upload Gambar, atau Upload Video...",
             pad.left + plotW / 2,
@@ -2153,13 +2153,13 @@ function drawTelemetryChart() {
     drawSeries("fire", theme.fire, theme.fireFill);
 
     ctx.fillStyle = theme.axis;
-    ctx.font = '500 10px "IBM Plex Mono", monospace';
+    ctx.font = '500 11.5px "IBM Plex Mono", monospace';
     ctx.textBaseline = "top";
     const labelIndices = data.length <= 2 ? [0, data.length - 1] : [0, Math.floor(data.length / 2), data.length - 1];
     labelIndices.forEach((idx) => {
         const x = data.length === 1 ? pad.left + plotW / 2 : pad.left + (idx / (data.length - 1)) * plotW;
         ctx.textAlign = idx === 0 ? "left" : idx === data.length - 1 ? "right" : "center";
-        ctx.fillText(data[idx].label, x, pad.top + plotH + 8);
+        ctx.fillText(data[idx].label, x, pad.top + plotH + 10);
     });
 }
 
@@ -2181,12 +2181,12 @@ function drawTrainingCurveChart() {
 
     const theme = getThemeTokens();
     const history = state.modelMetrics?.history || FALLBACK_MODEL_METRICS.history;
-    const pad = { top: 14, right: 16, bottom: 28, left: 42 };
+    const pad = { top: 16, right: 18, bottom: 32, left: 48 };
     const plotW = w - pad.left - pad.right;
     const plotH = h - pad.top - pad.bottom;
     const maxEpoch = history[history.length - 1]?.epoch || 74;
 
-    ctx.font = '500 11px "IBM Plex Mono", monospace';
+    ctx.font = '500 12px "IBM Plex Mono", monospace';
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
     const maxY = 0.8;
@@ -2201,7 +2201,7 @@ function drawTrainingCurveChart() {
         ctx.stroke();
 
         ctx.fillStyle = theme.axis;
-        ctx.fillText(`${Math.round(val * 100)}%`, pad.left - 8, y);
+        ctx.fillText(`${Math.round(val * 100)}%`, pad.left - 10, y);
     }
 
     const plotCurve = (key, color, fill) => {
@@ -2221,7 +2221,7 @@ function drawTrainingCurveChart() {
         ctx.beginPath();
         pts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
         ctx.strokeStyle = color;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         ctx.stroke();
     };
 
@@ -2229,12 +2229,12 @@ function drawTrainingCurveChart() {
     plotCurve("map50_95", theme.smoke, theme.smokeFill);
 
     ctx.fillStyle = theme.axis;
-    ctx.font = '500 10px "IBM Plex Mono", monospace';
+    ctx.font = '500 11.5px "IBM Plex Mono", monospace';
     ctx.textBaseline = "top";
     [1, Math.round(maxEpoch / 2), maxEpoch].forEach((ep, i) => {
         const x = pad.left + ((ep - 1) / Math.max(1, maxEpoch - 1)) * plotW;
         ctx.textAlign = i === 0 ? "left" : i === 2 ? "right" : "center";
-        ctx.fillText(`Ep ${ep}`, x, pad.top + plotH + 8);
+        ctx.fillText(`Ep ${ep}`, x, pad.top + plotH + 10);
     });
 }
 
