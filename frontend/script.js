@@ -7,6 +7,7 @@
 const DEFAULT_HF_API = "https://givaro-fire-smoke-detector.hf.space";
 const STORAGE_KEY_API = "firesense_api_url";
 const STORAGE_KEY_THEME = "firesense_theme";
+const ALARM_SOUND_URL = new URL("./assets/fire-bell-alarm.mp3", import.meta.url).href;
 
 const VIEW_METADATA = {
     overview: {
@@ -147,7 +148,8 @@ const state = {
     incidents: [],
     lastAutoSnapshotAt: 0,
     lastAlarmAt: 0,
-    audioCtx: null,
+    alarmAudio: null,
+    alarmPlaying: false,
 
     modelMetrics: FALLBACK_MODEL_METRICS,
 };
@@ -397,7 +399,11 @@ function bindEvents() {
 
     dom.alarmToggle.addEventListener("change", () => {
         state.alarmEnabled = dom.alarmToggle.checked;
-        if (state.alarmEnabled) ensureAudioContext();
+        if (state.alarmEnabled) {
+            primeAlarmAudio();
+        } else {
+            stopAlarmAudio();
+        }
     });
 
     dom.autoSnapshotToggle.addEventListener("change", () => {
@@ -405,7 +411,6 @@ function bindEvents() {
     });
 
     dom.testAlarmBtn.addEventListener("click", () => {
-        ensureAudioContext();
         playAlarmTone("CRITICAL", true);
     });
 
@@ -1453,6 +1458,8 @@ function applyDetectionResult(data, mediaEl, sourceLabel, immediateIncidentLog, 
                 });
             }
         }
+    } else if (state.alarmPlaying) {
+        stopAlarmAudio();
     }
 }
 
@@ -1492,6 +1499,7 @@ function updateThreatIndicators(level, fire, smoke, maxConf) {
 }
 
 function resetCurrentReadouts() {
+    stopAlarmAudio();
     state.lastDetections = [];
     state.lastAlertLevel = "SAFE";
     dom.fireCount.textContent = "0";
@@ -1688,45 +1696,95 @@ function handleViewportResize() {
 // ========================
 // AUDIO ALARM
 // ========================
-function ensureAudioContext() {
-    if (!state.audioCtx) {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) state.audioCtx = new AudioCtx();
+function syncAlarmButtonState() {
+    if (!dom.testAlarmBtn) return;
+    dom.testAlarmBtn.textContent = state.alarmPlaying ? "Hentikan Suara Alarm" : "Uji Suara Alarm";
+}
+
+function ensureAlarmAudio() {
+    if (!state.alarmAudio) {
+        const audio = new Audio(ALARM_SOUND_URL);
+        audio.preload = "auto";
+        audio.addEventListener("ended", () => {
+            state.alarmPlaying = false;
+            syncAlarmButtonState();
+        });
+        audio.addEventListener("pause", () => {
+            state.alarmPlaying = false;
+            syncAlarmButtonState();
+        });
+        state.alarmAudio = audio;
     }
-    if (state.audioCtx && state.audioCtx.state === "suspended") {
-        state.audioCtx.resume().catch(() => {});
+    return state.alarmAudio;
+}
+
+function primeAlarmAudio() {
+    const audio = ensureAlarmAudio();
+    if (!audio.paused || state.alarmPlaying) return;
+    audio.muted = true;
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.then === "function") {
+        playPromise
+            .then(() => {
+                if (!state.alarmPlaying) {
+                    audio.pause();
+                    audio.currentTime = 0;
+                }
+                audio.muted = false;
+            })
+            .catch(() => {
+                audio.muted = false;
+            });
+    } else {
+        audio.muted = false;
     }
 }
 
+function stopAlarmAudio() {
+    const audio = state.alarmAudio;
+    if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
+    }
+    state.alarmPlaying = false;
+    syncAlarmButtonState();
+}
+
 function playAlarmTone(level, isManualTest) {
-    const nowMs = Date.now();
-    if (!isManualTest && nowMs - state.lastAlarmAt < 2400) return;
-    state.lastAlarmAt = nowMs;
+    const audio = ensureAlarmAudio();
 
-    ensureAudioContext();
-    const ctx = state.audioCtx;
-    if (!ctx) return;
+    if (isManualTest && state.alarmPlaying && !audio.paused) {
+        stopAlarmAudio();
+        return;
+    }
 
-    const baseTime = ctx.currentTime;
-    const pulses = level === "CRITICAL" ? [880, 660, 880] : [580, 480];
-    const stepDur = 0.14;
+    const targetVolume = level === "CRITICAL" ? 1.0 : 0.7;
+    audio.volume = targetVolume;
 
-    pulses.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = level === "CRITICAL" ? "sawtooth" : "triangle";
-        osc.frequency.setValueAtTime(freq, baseTime + idx * stepDur);
+    if (!isManualTest) {
+        if (!audio.paused && !audio.ended) return;
+        const nowMs = Date.now();
+        if (nowMs - state.lastAlarmAt < 1500) return;
+        state.lastAlarmAt = nowMs;
+    }
 
-        gain.gain.setValueAtTime(0.001, baseTime + idx * stepDur);
-        gain.gain.exponentialRampToValueAtTime(0.11, baseTime + idx * stepDur + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, baseTime + (idx + 1) * stepDur - 0.01);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start(baseTime + idx * stepDur);
-        osc.stop(baseTime + (idx + 1) * stepDur);
-    });
+    audio.muted = false;
+    audio.currentTime = 0;
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.then === "function") {
+        playPromise
+            .then(() => {
+                state.alarmPlaying = true;
+                syncAlarmButtonState();
+            })
+            .catch(() => {
+                state.alarmPlaying = false;
+                syncAlarmButtonState();
+            });
+    } else {
+        state.alarmPlaying = true;
+        syncAlarmButtonState();
+    }
 }
 
 // ========================
